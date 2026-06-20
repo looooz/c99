@@ -84,18 +84,53 @@ export async function uploadFiles(files) {
   return res.json()
 }
 
-export async function uploadLocalProject(files, onProgress) {
+export async function uploadLocalProject(files) {
   const form = new FormData()
-  Array.from(files).forEach(f => form.append('files', f))
+  const MAX_FILES = 500
+  const MAX_SIZE = 50 * 1024 * 1024
+  let totalSize = 0
   
-  const res = await fetch(API_BASE + '/api/works/parse-local', { 
-    method: 'POST', 
-    body: form,
-    headers: { ...getAuthHeaders() }
+  const IGNORE_DIRS = /(^|[\\/])node_modules([\\/]|$)|(^|[\\/])\.git([\\/]|$)|(^|[\\/])dist([\\/]|$)|(^|[\\/])build([\\/]|$)|(^|[\\/])\.next([\\/]|$)|(^|[\\/])\.cache([\\/]|$)|(^|[\\/])coverage([\\/]|$)|__pycache__|\.pyc$|\.pyo$/i
+  const IGNORE_FILES = /\.(log|tmp|bak|swp|swo)$/i
+  
+  let addedCount = 0
+  Array.from(files).forEach(f => {
+    if (addedCount >= MAX_FILES) return
+    const relPath = f.webkitRelativePath || f.name
+    if (IGNORE_DIRS.test(relPath)) return
+    if (IGNORE_FILES.test(relPath)) return
+    if (f.size > 5 * 1024 * 1024) return
+    totalSize += f.size
+    if (totalSize > MAX_SIZE) return
+    form.append('files', f, relPath)
+    addedCount++
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.error || '解析失败')
+  
+  if (addedCount === 0) {
+    throw new Error('没有可上传的有效文件')
   }
-  return res.json()
+
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 60000)
+  
+  try {
+    const res = await fetch(API_BASE + '/api/works/parse-local', {
+      method: 'POST',
+      body: form,
+      headers: getAuthHeaders(),
+      signal: controller.signal
+    })
+    clearTimeout(timeoutId)
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || `请求失败 (HTTP ${res.status})`)
+    }
+    return res.json()
+  } catch (e) {
+    clearTimeout(timeoutId)
+    if (e.name === 'AbortError') {
+      throw new Error('请求超时，请重试')
+    }
+    throw e
+  }
 }

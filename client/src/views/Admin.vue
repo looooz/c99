@@ -27,7 +27,7 @@
             <button class="btn btn-primary" @click="openModal()">+ 添加作品</button>
           </div>
         </div>
-        <p style="color:#6b7280;font-size:13px;margin-bottom:16px">提示：拖拽表格行可调整排序</p>
+        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:16px">提示：拖拽表格行可调整排序</p>
         <table class="data-table">
           <thead>
             <tr>
@@ -74,7 +74,7 @@
         <div class="admin-header">
           <h2 class="admin-title">个人资料</h2>
         </div>
-        <div style="background:#fff;border-radius:12px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
+        <div class="admin-card">
           <ProfileEditor :profile="profile" @saved="loadProfile" />
         </div>
       </template>
@@ -83,8 +83,8 @@
         <div class="admin-header">
           <h2 class="admin-title">数据导出</h2>
         </div>
-        <div style="background:#fff;border-radius:12px;padding:32px;box-shadow:0 1px 3px rgba(0,0,0,0.05);text-align:center">
-          <p style="color:#6b7280;margin-bottom:24px">将所有作品及个人资料导出为 JSON 格式</p>
+        <div class="admin-card" style="text-align:center">
+          <p style="color:var(--text-secondary);margin-bottom:24px">将所有作品及个人资料导出为 JSON 格式</p>
           <button class="btn btn-primary" @click="doExport" :disabled="exporting">
             {{ exporting ? '导出中...' : '导出数据' }}
           </button>

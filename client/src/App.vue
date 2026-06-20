@@ -5,9 +5,9 @@
         <router-link to="/" class="logo">我的作品集</router-link>
         <nav class="nav-links">
           <router-link to="/">首页</router-link>
-          <template v-if="currentUser">
+          <template v-if="isLoggedIn">
             <router-link to="/admin">管理后台</router-link>
-            <span style="color:var(--text-secondary);font-size:13px">{{ currentUser.username }}</span>
+            <span style="color:var(--text-secondary);font-size:13px">{{ authState.user.username }}</span>
             <button class="btn btn-secondary btn-sm" @click="logout">退出</button>
           </template>
           <template v-else>
@@ -28,11 +28,16 @@
 </template>
 
 <script setup>
-import { ref, onMounted, provide } from 'vue'
+import { ref, onMounted, watch, provide, computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { authApi } from './api'
+import { authState, fetchCurrentUser, clearCurrentUser } from './auth'
 
+const router = useRouter()
+const route = useRoute()
 const theme = ref('light')
-const currentUser = ref(null)
+
+const isLoggedIn = computed(() => !!authState.user)
 
 function initTheme() {
   const saved = localStorage.getItem('portfolio-theme')
@@ -52,7 +57,7 @@ async function toggleTheme() {
   theme.value = theme.value === 'light' ? 'dark' : 'light'
   localStorage.setItem('portfolio-theme', theme.value)
   applyTheme(theme.value)
-  if (currentUser.value) {
+  if (authState.user) {
     try {
       await authApi.setTheme(theme.value)
     } catch (e) {}
@@ -60,31 +65,29 @@ async function toggleTheme() {
 }
 
 async function checkAuth() {
-  const token = localStorage.getItem('portfolio-token')
-  if (token) {
-    try {
-      const { user } = await authApi.me()
-      currentUser.value = user
-      if (user.theme && user.theme !== theme.value) {
-        theme.value = user.theme
-        localStorage.setItem('portfolio-theme', user.theme)
-        applyTheme(user.theme)
-      }
-    } catch (e) {
-      localStorage.removeItem('portfolio-token')
-    }
+  const user = await fetchCurrentUser()
+  if (user?.theme && user.theme !== theme.value) {
+    theme.value = user.theme
+    localStorage.setItem('portfolio-theme', user.theme)
+    applyTheme(user.theme)
   }
 }
 
 function logout() {
-  localStorage.removeItem('portfolio-token')
-  currentUser.value = null
-  window.location.href = '/#/'
+  clearCurrentUser()
+  router.push('/')
 }
 
-provide('currentUser', currentUser)
 provide('theme', theme)
 provide('toggleTheme', toggleTheme)
+provide('authState', authState)
+provide('isLoggedIn', isLoggedIn)
+
+watch(() => route.fullPath, () => {
+  if (localStorage.getItem('portfolio-token') && !authState.user) {
+    checkAuth()
+  }
+}, { immediate: false })
 
 onMounted(() => {
   initTheme()

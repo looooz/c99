@@ -39,8 +39,11 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import { authApi } from '../api'
+import { setCurrentUser } from '../auth'
 
+const router = useRouter()
 const form = reactive({ username: '', email: '', password: '', confirmPassword: '' })
 const error = ref('')
 const loading = ref(false)
@@ -68,11 +71,12 @@ async function submit() {
       email: form.email
     })
     localStorage.setItem('portfolio-token', token)
+    setCurrentUser(user)
     if (user.theme) {
       localStorage.setItem('portfolio-theme', user.theme)
       document.documentElement.setAttribute('data-theme', user.theme)
     }
-    window.location.href = '/#/admin'
+    router.push('/admin')
   } catch (e) {
     error.value = e.message
   } finally {

@@ -116,17 +116,40 @@ app.put('/api/auth/theme', authMiddleware, (req, res) => {
   });
 });
 
-const projectStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const projectDir = path.join(__dirname, 'uploads', 'projects', Date.now().toString());
-    if (!fs.existsSync(projectDir)) fs.mkdirSync(projectDir, { recursive: true });
-    cb(null, projectDir);
-  },
-  filename: (req, file, cb) => {
-    cb(null, file.originalname);
+const projectUpload = multer({ storage: multer.memoryStorage() });
+
+function findFileRecursive(dir, filename) {
+  const target = filename.toLowerCase();
+  const items = fs.readdirSync(dir, { withFileTypes: true });
+  for (const item of items) {
+    if (!item.isDirectory() && item.name.toLowerCase() === target) {
+      return path.join(dir, item.name);
+    }
   }
-});
-const projectUpload = multer({ storage: projectStorage });
+  for (const item of items) {
+    if (item.isDirectory() && !['node_modules', '.git', 'dist', 'build'].includes(item.name)) {
+      const result = findFileRecursive(path.join(dir, item.name), filename);
+      if (result) return result;
+    }
+  }
+  return null;
+}
+
+function findImagesRecursive(dir, baseDir) {
+  let images = [];
+  const items = fs.readdirSync(dir, { withFileTypes: true });
+  for (const item of items) {
+    const fullPath = path.join(dir, item.name);
+    if (item.isDirectory()) {
+      if (!['node_modules', '.git'].includes(item.name)) {
+        images = images.concat(findImagesRecursive(fullPath, baseDir));
+      }
+    } else if (/\.(jpg|jpeg|png|gif|webp|svg)$/i.test(item.name)) {
+      images.push(path.relative(baseDir, fullPath).replace(/\\/g, '/'));
+    }
+  }
+  return images;
+}
 
 function parseProjectDescription(dirPath) {
   const result = {
@@ -138,8 +161,8 @@ function parseProjectDescription(dirPath) {
     github_url: ''
   };
   
-  const pkgPath = path.join(dirPath, 'package.json');
-  if (fs.existsSync(pkgPath)) {
+  const pkgPath = findFileRecursive(dirPath, 'package.json');
+  if (pkgPath) {
     try {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
       result.name = pkg.name || result.name;
@@ -166,9 +189,12 @@ function parseProjectDescription(dirPath) {
     } catch (e) {}
   }
   
-  const readmePath = ['README.md', 'readme.md', 'README.MD', 'Readme.md']
-    .map(n => path.join(dirPath, n))
-    .find(p => fs.existsSync(p));
+  const readmeCandidates = ['README.md', 'readme.md', 'README.MD', 'Readme.md', 'README.rst', 'README.txt'];
+  let readmePath = null;
+  for (const name of readmeCandidates) {
+    readmePath = findFileRecursive(dirPath, name);
+    if (readmePath) break;
+  }
   
   if (readmePath) {
     try {
@@ -195,30 +221,45 @@ function parseProjectDescription(dirPath) {
 }
 
 app.post('/api/works/parse-local', authMiddleware, projectUpload.any(), (req, res) => {
-  if (!req.files || req.files.length === 0) {
-    return res.status(400).json({ error: '未上传项目文件' });
-  }
-  
-  const firstFile = req.files[0];
-  const projectDir = path.dirname(firstFile.path);
-  
   try {
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: '未上传项目文件' });
+    }
+    
+    const projectId = Date.now().toString();
+    const projectDir = path.join(__dirname, 'uploads', 'projects', projectId);
+    fs.mkdirSync(projectDir, { recursive: true });
+    
+    const IGNORE_DIRS_RE = /(^|[\\/])node_modules([\\/]|$)|(^|[\\/])\.git([\\/]|$)|(^|[\\/])dist([\\/]|$)|(^|[\\/])build([\\/]|$)|(^|[\\/])\.next([\\/]|$)/i;
+    
+    req.files.forEach(file => {
+      const relativePath = (file.originalname || file.name || 'file').replace(/\\/g, '/');
+      if (IGNORE_DIRS_RE.test(relativePath)) return;
+      if (!file.buffer || file.buffer.length === 0) return;
+      const fullPath = path.join(projectDir, relativePath);
+      const dir = path.dirname(fullPath);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      try {
+        fs.writeFileSync(fullPath, file.buffer);
+      } catch (writeErr) {
+        console.error('写文件失败:', fullPath, writeErr.message);
+      }
+    });
+    
     const parsed = parseProjectDescription(projectDir);
+    parsed.local_path = `/uploads/projects/${projectId}`;
     
-    const localProjectDir = path.join(__dirname, 'uploads', 'projects', path.basename(projectDir));
-    parsed.local_path = `/uploads/projects/${path.basename(projectDir)}`;
-    
-    const files = fs.readdirSync(projectDir);
-    const imageFiles = files.filter(f => /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f));
+    const imageFiles = findImagesRecursive(projectDir, projectDir);
     if (imageFiles.length) {
-      const coverImg = imageFiles.find(f => /^(cover|logo|icon|screenshot)/i.test(f)) || imageFiles[0];
+      const coverImg = imageFiles.find(f => /^(cover|logo|icon|screenshot)/i.test(path.basename(f))) || imageFiles[0];
       parsed.cover = `${parsed.local_path}/${coverImg}`;
       parsed.images = imageFiles.slice(0, 10).map(f => ({ url: `${parsed.local_path}/${f}` }));
     }
     
     res.json(parsed);
   } catch (e) {
-    res.status(500).json({ error: '解析项目失败: ' + e.message });
+    console.error('解析项目出错:', e);
+    res.status(500).json({ error: '解析项目失败: ' + (e.message || String(e)) });
   }
 });
 

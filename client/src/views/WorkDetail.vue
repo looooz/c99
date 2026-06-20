@@ -23,7 +23,7 @@
       <div class="detail-desc" v-if="work.description">
         {{ work.description }}
       </div>
-      <div class="detail-desc" v-else style="color:#9ca3af">
+      <div class="detail-desc" v-else style="color:var(--text-muted)">
         暂无作品介绍
       </div>
     </div>

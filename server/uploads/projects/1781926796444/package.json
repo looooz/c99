@@ -1,0 +1,10 @@
+{
+  "name": "test-portfolio-app",
+  "version": "1.2.0",
+  "description": "一个用于展示个人作品的测试应用",
+  "author": "测试作者",
+  "keywords": ["portfolio", "vue", "展示"],
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": { "vue": "^3.0.0" },
+  "repository": { "url": "git+https://github.com/test/repo.git" }
+}

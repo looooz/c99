@@ -177,16 +177,39 @@ function triggerUpload(type) {
 }
 
 async function onProjectUpload(e) {
-  const files = e.target.files
-  if (!files?.length) return
-  
+  const allFiles = Array.from(e.target.files || [])
+  if (!allFiles.length) {
+    e.target.value = ''
+    return
+  }
+
+  const IGNORE_DIRS = /(^|[\\/])node_modules([\\/]|$)|(^|[\\/])\.git([\\/]|$)|(^|[\\/])dist([\\/]|$)|(^|[\\/])build([\\/]|$)|(^|[\\/])\.next([\\/]|$)|(^|[\\/])\.cache([\\/]|$)|(^|[\\/])coverage([\\/]|$)|__pycache__/i
+
+  const filtered = allFiles.filter(f => {
+    const relPath = f.webkitRelativePath || f.name
+    return !IGNORE_DIRS.test(relPath)
+  })
+
+  if (!filtered.length) {
+    alert('所选文件夹中没有可解析的有效文件（可能全是 node_modules 等忽略目录）')
+    e.target.value = ''
+    return
+  }
+
+  const hasKeyFile = filtered.some(f => /package\.json$/i.test(f.name) || /readme/i.test(f.name))
+  if (!hasKeyFile) {
+    alert('未找到 package.json 或 README 文件，请选择有效的项目根目录文件夹')
+    e.target.value = ''
+    return
+  }
+
   parsing.value = true
-  parseProgress.value = '正在上传并解析项目文件...'
-  
+  parseProgress.value = `正在上传并解析项目文件（共 ${filtered.length} 个文件）...`
+
   try {
-    const parsed = await uploadLocalProject(files)
+    const parsed = await uploadLocalProject(filtered)
     parsedInfo.value = parsed
-    
+
     form.title = parsed.name || form.title
     form.description = parsed.description || form.description
     form.github_url = parsed.github_url || form.github_url
@@ -194,15 +217,15 @@ async function onProjectUpload(e) {
     form.images = (parsed.images || []).map(i => i.url || i)
     form.tags = parsed.tags || []
     form.category = '开发项目'
-    
+
     parseProgress.value = '解析完成！请检查并完善信息后保存。'
   } catch (err) {
     parseProgress.value = ''
     alert('解析失败: ' + err.message)
   } finally {
     parsing.value = false
+    e.target.value = ''
   }
-  e.target.value = ''
 }
 
 async function onCoverUpload(e) {
