@@ -1,0 +1,12 @@
+{
+  "name": "portfolio",
+  "version": "1.0.0",
+  "description": "个人作品集展示工具",
+  "scripts": {
+    "install:all": "cd server && npm install && cd ../client && npm install",
+    "dev": "npm run start",
+    "start": "node start.js",
+    "server": "cd server && npm start",
+    "client": "cd client && npm run dev"
+  }
+}
