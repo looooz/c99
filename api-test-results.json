@@ -1,0 +1,609 @@
+{
+  "project": "个人作品集展示系统",
+  "testDate": "2026-06-20T13:39:36.023Z",
+  "baseUrl": "http://localhost:5099",
+  "summary": {
+    "total": 36,
+    "passed": 36,
+    "failed": 0,
+    "passRate": "100.0"
+  },
+  "results": [
+    {
+      "id": "TC-AUTH-002",
+      "name": "用户注册-用户名为空",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "用户名和密码不能为空"
+      },
+      "expected": {
+        "status": 400,
+        "error": "用户名和密码不能为空"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.230Z"
+    },
+    {
+      "id": "TC-AUTH-003",
+      "name": "用户注册-密码为空",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "用户名和密码不能为空"
+      },
+      "expected": {
+        "status": 400,
+        "error": "用户名和密码不能为空"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.241Z"
+    },
+    {
+      "id": "TC-AUTH-001",
+      "name": "用户注册-正常流程",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "hasToken": true,
+        "username": "testuser_1781962774473",
+        "theme": "light"
+      },
+      "expected": {
+        "status": 200,
+        "hasToken": true,
+        "username": "testuser_1781962774473",
+        "theme": "light"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.415Z"
+    },
+    {
+      "id": "TC-AUTH-004",
+      "name": "用户注册-用户名重复",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "用户名已存在"
+      },
+      "expected": {
+        "status": 400,
+        "error": "用户名已存在"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.566Z"
+    },
+    {
+      "id": "TC-AUTH-006",
+      "name": "用户登录-用户名为空",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "用户名和密码不能为空"
+      },
+      "expected": {
+        "status": 400,
+        "error": "用户名和密码不能为空"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.568Z"
+    },
+    {
+      "id": "TC-AUTH-008",
+      "name": "用户登录-用户不存在",
+      "passed": true,
+      "actual": {
+        "status": 401,
+        "error": "用户名或密码错误"
+      },
+      "expected": {
+        "status": 401,
+        "error": "用户名或密码错误"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.571Z"
+    },
+    {
+      "id": "TC-AUTH-007",
+      "name": "用户登录-密码错误",
+      "passed": true,
+      "actual": {
+        "status": 401,
+        "error": "用户名或密码错误"
+      },
+      "expected": {
+        "status": 401,
+        "error": "用户名或密码错误"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.661Z"
+    },
+    {
+      "id": "TC-AUTH-005",
+      "name": "用户登录-正常流程",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "hasToken": true,
+        "username": "testuser_1781962774473"
+      },
+      "expected": {
+        "status": 200,
+        "hasToken": true,
+        "username": "testuser_1781962774473"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.784Z"
+    },
+    {
+      "id": "TC-AUTH-010",
+      "name": "获取当前用户信息-无token",
+      "passed": true,
+      "actual": {
+        "status": 401,
+        "error": "未提供认证令牌"
+      },
+      "expected": {
+        "status": 401,
+        "error": "未提供认证令牌"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.792Z"
+    },
+    {
+      "id": "TC-AUTH-011",
+      "name": "获取当前用户信息-无效token",
+      "passed": true,
+      "actual": {
+        "status": 401,
+        "error": "认证令牌无效"
+      },
+      "expected": {
+        "status": 401,
+        "error": "认证令牌无效"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.796Z"
+    },
+    {
+      "id": "TC-AUTH-009",
+      "name": "获取当前用户信息-带有效token",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "user": {
+          "id": 3,
+          "username": "testuser_1781962774473"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "user": {
+          "id": 3,
+          "username": "testuser_1781962774473"
+        }
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.800Z"
+    },
+    {
+      "id": "TC-AUTH-014",
+      "name": "设置主题-无效主题",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "无效的主题"
+      },
+      "expected": {
+        "status": 400,
+        "error": "无效的主题"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.803Z"
+    },
+    {
+      "id": "TC-AUTH-012",
+      "name": "设置主题-light主题",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "success": true,
+        "theme": "light"
+      },
+      "expected": {
+        "status": 200,
+        "success": true,
+        "theme": "light"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.809Z"
+    },
+    {
+      "id": "TC-AUTH-013",
+      "name": "设置主题-dark主题",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "success": true,
+        "theme": "dark"
+      },
+      "expected": {
+        "status": 200,
+        "success": true,
+        "theme": "dark"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.814Z"
+    },
+    {
+      "id": "TC-LOCAL-001",
+      "name": "解析本地项目-需要认证",
+      "passed": true,
+      "actual": {
+        "status": 401,
+        "error": "未提供认证令牌"
+      },
+      "expected": {
+        "status": 401,
+        "error": "未提供认证令牌"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.816Z"
+    },
+    {
+      "id": "TC-LOCAL-002",
+      "name": "解析本地项目-未上传文件",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "未上传项目文件"
+      },
+      "expected": {
+        "status": 400,
+        "errorContains": "未上传项目文件"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.820Z"
+    },
+    {
+      "id": "TC-UPLOAD-002",
+      "name": "上传单文件-未上传文件",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "未上传文件"
+      },
+      "expected": {
+        "status": 400,
+        "error": "未上传文件"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.826Z"
+    },
+    {
+      "id": "TC-UPLOAD-004",
+      "name": "上传多文件-未上传文件",
+      "passed": true,
+      "actual": {
+        "status": 400,
+        "error": "未上传文件"
+      },
+      "expected": {
+        "status": 400,
+        "error": "未上传文件"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.832Z"
+    },
+    {
+      "id": "TC-CATEGORY-001",
+      "name": "获取所有分类列表",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "body": [
+          "UI设计",
+          "插画",
+          "摄影",
+          "开发项目",
+          "写作"
+        ]
+      },
+      "expected": {
+        "status": 200,
+        "body": [
+          "UI设计",
+          "插画",
+          "摄影",
+          "开发项目",
+          "写作"
+        ]
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.838Z"
+    },
+    {
+      "id": "TC-TAG-001",
+      "name": "获取所有标签列表",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "isArray": true,
+        "count": 6
+      },
+      "expected": {
+        "status": 200,
+        "isArray": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.850Z"
+    },
+    {
+      "id": "TC-WORK-002",
+      "name": "创建作品-最小必填字段",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "idType": "number",
+        "id": 2
+      },
+      "expected": {
+        "status": 200,
+        "idType": "number"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.866Z"
+    },
+    {
+      "id": "TC-WORK-001",
+      "name": "创建作品-完整字段",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "idType": "number"
+      },
+      "expected": {
+        "status": 200,
+        "idType": "number"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.876Z"
+    },
+    {
+      "id": "TC-WORK-003",
+      "name": "获取作品列表-无筛选条件",
+      "passed": [
+        "设计",
+        "UI",
+        "移动端"
+      ],
+      "actual": {
+        "status": 200,
+        "isArray": true,
+        "count": 3,
+        "hasImages": true,
+        "hasTags": true
+      },
+      "expected": {
+        "status": 200,
+        "isArray": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.893Z"
+    },
+    {
+      "id": "TC-WORK-004",
+      "name": "获取作品列表-按分类筛选",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "count": 1,
+        "allMatch": true
+      },
+      "expected": {
+        "status": 200,
+        "allMatch": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.901Z"
+    },
+    {
+      "id": "TC-WORK-005",
+      "name": "获取作品列表-按标签筛选",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "count": 1,
+        "allMatch": true
+      },
+      "expected": {
+        "status": 200,
+        "allMatch": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.930Z"
+    },
+    {
+      "id": "TC-WORK-007",
+      "name": "获取作品详情-不存在的作品",
+      "passed": true,
+      "actual": {
+        "status": 404,
+        "error": "作品不存在"
+      },
+      "expected": {
+        "status": 404,
+        "error": "作品不存在"
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.933Z"
+    },
+    {
+      "id": "TC-WORK-006",
+      "name": "获取作品详情-存在的作品",
+      "passed": [],
+      "actual": {
+        "status": 200,
+        "id": 2,
+        "hasImages": true,
+        "hasTags": true
+      },
+      "expected": {
+        "status": 200,
+        "id": 2,
+        "hasImages": true,
+        "hasTags": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.936Z"
+    },
+    {
+      "id": "TC-WORK-008",
+      "name": "更新作品-完整字段更新",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "success": true
+      },
+      "expected": {
+        "status": 200,
+        "success": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.947Z"
+    },
+    {
+      "id": "TC-WORK-010",
+      "name": "作品排序-批量更新顺序",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "success": true
+      },
+      "expected": {
+        "status": 200,
+        "success": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.950Z"
+    },
+    {
+      "id": "TC-WORK-011",
+      "name": "作品排序-空数组",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "success": true
+      },
+      "expected": {
+        "status": 200,
+        "success": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.955Z"
+    },
+    {
+      "id": "TC-WORK-009",
+      "name": "删除作品-存在的作品",
+      "passed": true,
+      "actual": {
+        "deleteStatus": 200,
+        "deleteSuccess": true,
+        "checkStatus": 404
+      },
+      "expected": {
+        "deleteStatus": 200,
+        "deleteSuccess": true,
+        "checkStatus": 404
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.964Z"
+    },
+    {
+      "id": "TC-PROFILE-001",
+      "name": "获取个人资料",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "hasName": true,
+        "hasSkills": true,
+        "hasSocialLinks": true
+      },
+      "expected": {
+        "status": 200,
+        "hasName": true,
+        "hasSkills": true,
+        "hasSocialLinks": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.966Z"
+    },
+    {
+      "id": "TC-PROFILE-002",
+      "name": "更新个人资料",
+      "passed": true,
+      "actual": {
+        "status": 200,
+        "success": true
+      },
+      "expected": {
+        "status": 200,
+        "success": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.977Z"
+    },
+    {
+      "id": "TC-EXPORT-001",
+      "name": "导出所有数据",
+      "passed": "2026-06-20T13:39:35.986Z",
+      "actual": {
+        "status": 200,
+        "hasWorks": true,
+        "hasProfile": true,
+        "hasExportedAt": true
+      },
+      "expected": {
+        "status": 200,
+        "hasWorks": true,
+        "hasProfile": true,
+        "hasExportedAt": true
+      },
+      "notes": "",
+      "timestamp": "2026-06-20T13:39:35.987Z"
+    },
+    {
+      "id": "TC-SEC-002",
+      "name": "SQL注入防护",
+      "passed": true,
+      "actual": {
+        "status": 200
+      },
+      "expected": {
+        "status": 200
+      },
+      "notes": "注入参数被正确处理，未产生异常",
+      "timestamp": "2026-06-20T13:39:35.996Z"
+    },
+    {
+      "id": "TC-PERF-001",
+      "name": "作品列表加载性能",
+      "passed": true,
+      "actual": {
+        "avgResponseTime": "5ms",
+        "times": [
+          "3ms",
+          "15ms",
+          "3ms",
+          "2ms",
+          "2ms"
+        ]
+      },
+      "expected": {
+        "avgResponseTime": "<500ms"
+      },
+      "notes": "5次平均响应时间: 5ms",
+      "timestamp": "2026-06-20T13:39:36.022Z"
+    }
+  ]
+}
