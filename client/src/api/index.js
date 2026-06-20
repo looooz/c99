@@ -1,11 +1,26 @@
 const API_BASE = ''
 
+function getAuthHeaders() {
+  const token = localStorage.getItem('portfolio-token')
+  return token ? { 'Authorization': `Bearer ${token}` } : {}
+}
+
 async function request(url, options = {}) {
   const res = await fetch(API_BASE + url, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 
+      'Content-Type': 'application/json',
+      ...getAuthHeaders(),
+      ...options.headers
+    },
     ...options
   })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  if (res.status === 401) {
+    localStorage.removeItem('portfolio-token')
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || `HTTP ${res.status}`)
+  }
   return res.json()
 }
 
@@ -38,10 +53,21 @@ export const exportApi = {
   export: () => request('/api/export')
 }
 
+export const authApi = {
+  register: (data) => request('/api/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+  login: (data) => request('/api/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+  me: () => request('/api/auth/me'),
+  setTheme: (theme) => request('/api/auth/theme', { method: 'PUT', body: JSON.stringify({ theme }) })
+}
+
 export async function uploadFile(file) {
   const form = new FormData()
   form.append('file', file)
-  const res = await fetch(API_BASE + '/api/upload', { method: 'POST', body: form })
+  const res = await fetch(API_BASE + '/api/upload', { 
+    method: 'POST', 
+    body: form,
+    headers: { ...getAuthHeaders() }
+  })
   if (!res.ok) throw new Error('上传失败')
   return res.json()
 }
@@ -49,7 +75,27 @@ export async function uploadFile(file) {
 export async function uploadFiles(files) {
   const form = new FormData()
   Array.from(files).forEach(f => form.append('files', f))
-  const res = await fetch(API_BASE + '/api/upload/multiple', { method: 'POST', body: form })
+  const res = await fetch(API_BASE + '/api/upload/multiple', { 
+    method: 'POST', 
+    body: form,
+    headers: { ...getAuthHeaders() }
+  })
   if (!res.ok) throw new Error('上传失败')
+  return res.json()
+}
+
+export async function uploadLocalProject(files, onProgress) {
+  const form = new FormData()
+  Array.from(files).forEach(f => form.append('files', f))
+  
+  const res = await fetch(API_BASE + '/api/works/parse-local', { 
+    method: 'POST', 
+    body: form,
+    headers: { ...getAuthHeaders() }
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || '解析失败')
+  }
   return res.json()
 }

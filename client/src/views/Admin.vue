@@ -22,7 +22,10 @@
       <template v-if="currentTab === 'works'">
         <div class="admin-header">
           <h2 class="admin-title">作品管理</h2>
-          <button class="btn btn-primary" @click="openModal()">+ 添加作品</button>
+          <div class="admin-header-actions">
+            <button class="btn btn-secondary" @click="openModal('local')">+ 添加本地作品</button>
+            <button class="btn btn-primary" @click="openModal()">+ 添加作品</button>
+          </div>
         </div>
         <p style="color:#6b7280;font-size:13px;margin-bottom:16px">提示：拖拽表格行可调整排序</p>
         <table class="data-table">
@@ -92,6 +95,7 @@
     <WorkModal
       :visible="modalVisible"
       :work="editingWork"
+      :mode="modalMode"
       @close="modalVisible = false"
       @saved="onSaved"
     />
@@ -109,6 +113,7 @@ const works = ref([])
 const profile = ref(null)
 const modalVisible = ref(false)
 const editingWork = ref(null)
+const modalMode = ref('normal')
 const exporting = ref(false)
 
 const dragIdx = ref(-1)
@@ -124,7 +129,13 @@ function getCover(w) {
 }
 
 function openModal(w = null) {
-  editingWork.value = w
+  if (typeof w === 'string' && w === 'local') {
+    modalMode.value = 'local'
+    editingWork.value = null
+  } else {
+    modalMode.value = 'normal'
+    editingWork.value = w
+  }
   modalVisible.value = true
 }
 

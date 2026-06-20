@@ -3,10 +3,13 @@ const cors = require('cors');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const db = require('./db');
 
 const app = express();
 const PORT = 5099;
+const JWT_SECRET = process.env.JWT_SECRET || 'portfolio-secret-key-2024';
 
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
@@ -42,6 +45,181 @@ app.post('/api/upload/multiple', upload.array('files', 20), (req, res) => {
   }
   const urls = req.files.map(f => `/uploads/${f.filename}`);
   res.json({ urls });
+});
+
+function authMiddleware(req, res, next) {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: '未提供认证令牌' });
+  
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (e) {
+    res.status(401).json({ error: '认证令牌无效' });
+  }
+}
+
+app.post('/api/auth/register', async (req, res) => {
+  const { username, password, email } = req.body;
+  if (!username || !password) return res.status(400).json({ error: '用户名和密码不能为空' });
+  
+  const hashedPassword = await bcrypt.hash(password, 10);
+  
+  db.run(
+    'INSERT INTO users (username, password, email) VALUES (?, ?, ?)',
+    [username, hashedPassword, email || ''],
+    function(err) {
+      if (err) {
+        if (err.message.includes('UNIQUE')) return res.status(400).json({ error: '用户名已存在' });
+        return res.status(500).json({ error: err.message });
+      }
+      const token = jwt.sign({ id: this.lastID, username }, JWT_SECRET, { expiresIn: '7d' });
+      res.json({ token, user: { id: this.lastID, username, email, theme: 'light' } });
+    }
+  );
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) return res.status(400).json({ error: '用户名和密码不能为空' });
+  
+  db.get('SELECT * FROM users WHERE username = ?', [username], async (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!user) return res.status(401).json({ error: '用户名或密码错误' });
+    
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) return res.status(401).json({ error: '用户名或密码错误' });
+    
+    const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '7d' });
+    res.json({ token, user: { id: user.id, username: user.username, email: user.email, theme: user.theme } });
+  });
+});
+
+app.get('/api/auth/me', authMiddleware, (req, res) => {
+  db.get('SELECT id, username, email, theme FROM users WHERE id = ?', [req.user.id], (err, user) => {
+    if (err) return res.status(500).json({ error: err.message });
+    if (!user) return res.status(404).json({ error: '用户不存在' });
+    res.json({ user });
+  });
+});
+
+app.put('/api/auth/theme', authMiddleware, (req, res) => {
+  const { theme } = req.body;
+  if (!theme || !['light', 'dark'].includes(theme)) {
+    return res.status(400).json({ error: '无效的主题' });
+  }
+  
+  db.run('UPDATE users SET theme = ? WHERE id = ?', [theme, req.user.id], function(err) {
+    if (err) return res.status(500).json({ error: err.message });
+    res.json({ success: true, theme });
+  });
+});
+
+const projectStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const projectDir = path.join(__dirname, 'uploads', 'projects', Date.now().toString());
+    if (!fs.existsSync(projectDir)) fs.mkdirSync(projectDir, { recursive: true });
+    cb(null, projectDir);
+  },
+  filename: (req, file, cb) => {
+    cb(null, file.originalname);
+  }
+});
+const projectUpload = multer({ storage: projectStorage });
+
+function parseProjectDescription(dirPath) {
+  const result = {
+    name: '',
+    description: '',
+    tags: [],
+    author: '',
+    version: '',
+    github_url: ''
+  };
+  
+  const pkgPath = path.join(dirPath, 'package.json');
+  if (fs.existsSync(pkgPath)) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+      result.name = pkg.name || result.name;
+      result.description = pkg.description || result.description;
+      result.version = pkg.version || result.version;
+      result.author = typeof pkg.author === 'string' ? pkg.author : pkg.author?.name || result.author;
+      result.github_url = pkg.repository?.url?.replace('git+', '').replace('.git', '') || pkg.homepage || result.github_url;
+      
+      if (pkg.keywords && Array.isArray(pkg.keywords)) {
+        result.tags.push(...pkg.keywords.slice(0, 5));
+      }
+      if (pkg.scripts) {
+        const scriptKeys = Object.keys(pkg.scripts);
+        if (scriptKeys.includes('dev') || scriptKeys.includes('serve')) result.tags.push('开发项目');
+        if (scriptKeys.includes('build')) result.tags.push('可构建');
+      }
+      if (pkg.dependencies) {
+        const deps = Object.keys(pkg.dependencies);
+        if (deps.includes('vue')) result.tags.push('Vue');
+        if (deps.includes('react')) result.tags.push('React');
+        if (deps.includes('express')) result.tags.push('Node.js');
+        if (deps.includes('@angular/core')) result.tags.push('Angular');
+      }
+    } catch (e) {}
+  }
+  
+  const readmePath = ['README.md', 'readme.md', 'README.MD', 'Readme.md']
+    .map(n => path.join(dirPath, n))
+    .find(p => fs.existsSync(p));
+  
+  if (readmePath) {
+    try {
+      const content = fs.readFileSync(readmePath, 'utf-8');
+      if (!result.description) {
+        const firstPara = content.split(/\n\n/)[0]?.replace(/#+\s+/g, '').trim();
+        if (firstPara && firstPara.length < 200) {
+          result.description = firstPara;
+        } else {
+          result.description = content.replace(/#+\s+/g, '').substring(0, 200).trim() + '...';
+        }
+      }
+      if (!result.name) {
+        const titleMatch = content.match(/^#\s+(.+)$/m);
+        if (titleMatch) result.name = titleMatch[1].trim();
+      }
+    } catch (e) {}
+  }
+  
+  const uniqueTags = [...new Set(result.tags)];
+  result.tags = uniqueTags.slice(0, 10);
+  
+  return result;
+}
+
+app.post('/api/works/parse-local', authMiddleware, projectUpload.any(), (req, res) => {
+  if (!req.files || req.files.length === 0) {
+    return res.status(400).json({ error: '未上传项目文件' });
+  }
+  
+  const firstFile = req.files[0];
+  const projectDir = path.dirname(firstFile.path);
+  
+  try {
+    const parsed = parseProjectDescription(projectDir);
+    
+    const localProjectDir = path.join(__dirname, 'uploads', 'projects', path.basename(projectDir));
+    parsed.local_path = `/uploads/projects/${path.basename(projectDir)}`;
+    
+    const files = fs.readdirSync(projectDir);
+    const imageFiles = files.filter(f => /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f));
+    if (imageFiles.length) {
+      const coverImg = imageFiles.find(f => /^(cover|logo|icon|screenshot)/i.test(f)) || imageFiles[0];
+      parsed.cover = `${parsed.local_path}/${coverImg}`;
+      parsed.images = imageFiles.slice(0, 10).map(f => ({ url: `${parsed.local_path}/${f}` }));
+    }
+    
+    res.json(parsed);
+  } catch (e) {
+    res.status(500).json({ error: '解析项目失败: ' + e.message });
+  }
 });
 
 app.get('/api/works', (req, res) => {
